@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Created by lrenjie
+  -->
+
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/battery_health" >
+
+    <com.android.settings.fuelgauge.BatteryHealthInfoPreference
+        android:key="battery_health_info" />
+
+</PreferenceScreen>

@@ -1,0 +1,204 @@
+commit 82fdda53e93216a537f5d2a70d08f2929343608e
+Author: liuhongwei <liuhongwei@aoro.com>
+Date:   Wed Oct 16 17:08:04 2024 +0800
+
+    MTK定位模式切换功能
+
+diff --git a/device/mediateksample/a118_6877_254_v1_fhdplus/system.prop b/device/mediateksample/a118_6877_254_v1_fhdplus/system.prop
+index 06eb4b892b6..189fe925ddf 100755
+--- a/device/mediateksample/a118_6877_254_v1_fhdplus/system.prop
++++ b/device/mediateksample/a118_6877_254_v1_fhdplus/system.prop
+@@ -20,3 +20,4 @@ ro.kte.default.minbrightness=7
+ #ro.kte.display.id2=AORO_A2106_U1_V01_POC_20221229
+ ro.kte.launcher.ui=1
+ ro.face.unlock=1
++persist.gnss.mode.switch=2
+\ No newline at end of file
+diff --git a/vendor/mediatek/proprietary/hardware/connectivity/gps/mtk_mnld/mnld_entity/src/nmea_parser.c b/vendor/mediatek/proprietary/hardware/connectivity/gps/mtk_mnld/mnld_entity/src/nmea_parser.c
+index bf6fefb49ca..7506d8edffe 100755
+--- a/vendor/mediatek/proprietary/hardware/connectivity/gps/mtk_mnld/mnld_entity/src/nmea_parser.c
++++ b/vendor/mediatek/proprietary/hardware/connectivity/gps/mtk_mnld/mnld_entity/src/nmea_parser.c
+@@ -677,7 +677,6 @@ static void nmea_reader_parse(NmeaReader* const r) {
+         LOGE("Too short. discarded. '%.*s'", r->pos, r->in);
+         return;
+     }
+-
+     nmea_tokenizer_init(tzer, r->in, r->in + r->pos);
+     #if NEMA_DEBUG
+     {
+@@ -1203,6 +1202,7 @@ static void nmea_reader_parse(NmeaReader* const r) {
+ }
+ 
+ static void nmea_reader_addc(NmeaReader* const r, int  c) {
++	  char result[PROPERTY_VALUE_MAX] = {0};
+     if (r->overflow) {
+         r->overflow = (c != '\n');
+         return;
+@@ -1218,7 +1218,29 @@ static void nmea_reader_addc(NmeaReader* const r, int  c) {
+     r->pos += 1;
+ 
+     if (c == '\n') {
+-        nmea_reader_parse(r);
++      property_get("persist.gnss.mode.switch",result,NULL);
++      if(result[0]=='0'){//BDS
++       if((strncmp(r->in, "$GPGSV", 6) == 0)||(strncmp(r->in, "$GAGSV", 6) == 0)
++         ||(strncmp(r->in, "$GLGSV", 6) == 0)||(strncmp(r->in, "$GQGSV", 6) == 0||(strncmp(r->in, "$GIGSV", 6) == 0))){
++         r->pos = 0;
++         memset(r->in, 0x00, NMEA_MAX_SIZE+1);
++         return;
++       }
++      }else if(result[0]=='1'){//BDS+GPS
++        if((strncmp(r->in, "$GAGSV", 6) == 0)||(strncmp(r->in, "$GLGSV", 6) == 0)
++          ||(strncmp(r->in, "$GQGSV", 6) == 0||(strncmp(r->in, "$GIGSV", 6) == 0))){
++          r->pos = 0;
++          memset(r->in, 0x00, NMEA_MAX_SIZE+1);
++          return;
++       }
++      }else if(result[0]=='2'){//BDS+GPS+GL+GA
++        if((strncmp(r->in, "$GQGSV", 6) == 0||(strncmp(r->in, "$GIGSV", 6) == 0))){
++          r->pos = 0;
++          memset(r->in, 0x00, NMEA_MAX_SIZE+1);
++          return;
++        }
++      }
++      nmea_reader_parse(r);
+         // LOGD("the structure include nmea_cb address is %p\n", r);
+         if (mnl2hal_nmea(r->fix.timestamp, r->in, r->pos) == -1) {
+             LOGE("mnl2hal_nmea failed because of safe_sendto fail ,strerror:%s \n", strerror(errno));
+diff --git a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values-zh-rCN/strings.xml b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values-zh-rCN/strings.xml
+index 24a4a0396c4..064d9d95763 100755
+--- a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values-zh-rCN/strings.xml
++++ b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values-zh-rCN/strings.xml
+@@ -5665,5 +5665,6 @@
+     
+     <string name="status_serial_certification">认证信息</string>
+     <string name="summary_certification">认证型号：A2360 \n5G数字移动电话机\nCMIIT ID:2023CP11900\n入网证号：00-D116-238888</string>
++    <string name="satellite_navigation_system">卫星定位系统</string>
+ 
+ </resources>
+diff --git a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values/strings.xml b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values/strings.xml
+index c725dd989a5..2e51a9e646c 100755
+--- a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values/strings.xml
++++ b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/values/strings.xml
+@@ -13709,4 +13709,8 @@
+     <!--aiwinn end-->
+     <string name="status_serial_certification">认证信息</string>
+     <string name="summary_certification">认证型号：A2360 \n5G数字移动电话机\nCMIIT ID:2023CP11900\n入网证号：00-D116-238888</string>
++    <string name="satellite_navigation_system">Satellite Navigation System</string>
++    <string name="satellite_navigation_mode1">BDS</string>
++    <string name="satellite_navigation_mode2">GPS+BDS</string>
++    <string name="satellite_navigation_mode3">GPS+BDS+GLONASS+Galileo</string>
+ </resources>
+diff --git a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/xml/location_settings.xml b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/xml/location_settings.xml
+old mode 100644
+new mode 100755
+index fe87efd73d7..2345b8cb341
+--- a/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/xml/location_settings.xml
++++ b/vendor/mediatek/proprietary/packages/apps/MtkSettings/res/xml/location_settings.xml
+@@ -20,7 +20,14 @@
+     android:key="location_settings"
+     android:title="@string/location_settings_title"
+     settings:keywords="@string/keywords_location">
+-
++    
++    <Preference
++        android:key="satellite_navigation_system"
++        android:title="@string/satellite_navigation_system"
++        android:summary="GPS+BDS+GLONASS+Galileo"
++        settings:controller="com.android.settings.location.SatelliteNavigationSystemPreferenceController"        
++        android:selectable="true"/>
++        
+     <PreferenceCategory
+         android:key="recent_location_access"
+         android:title="@string/location_category_recent_location_access"
+diff --git a/vendor/mediatek/proprietary/packages/apps/MtkSettings/src/com/android/settings/location/SatelliteNavigationSystemPreferenceController.java b/vendor/mediatek/proprietary/packages/apps/MtkSettings/src/com/android/settings/location/SatelliteNavigationSystemPreferenceController.java
+new file mode 100755
+index 00000000000..fad0cda5837
+--- /dev/null
++++ b/vendor/mediatek/proprietary/packages/apps/MtkSettings/src/com/android/settings/location/SatelliteNavigationSystemPreferenceController.java
+@@ -0,0 +1,84 @@
++package com.android.settings.location;
++
++import android.content.Context;
++import android.util.AttributeSet;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceViewHolder;
++import androidx.preference.PreferenceScreen;
++import androidx.fragment.app.FragmentManager;
++import com.android.settings.R;
++import com.android.settings.core.BasePreferenceController;
++import android.util.Log; 
++import android.widget.Toast;
++import androidx.appcompat.app.AlertDialog; 
++import android.os.SystemProperties;
++
++public class SatelliteNavigationSystemPreferenceController extends BasePreferenceController {
++	  private Context context;
++    final int[] selectedOption = {0};
++    public SatelliteNavigationSystemPreferenceController(Context context, String preferenceKey) {
++        super(context, preferenceKey);
++        this.context = context;
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return AVAILABLE;
++    }
++
++    @Override
++    public CharSequence getSummary() {
++    	 if(SystemProperties.get("persist.gnss.mode.switch").equals("0"))
++       	return mContext.getString(R.string.satellite_navigation_mode1);
++       else if(SystemProperties.get("persist.gnss.mode.switch").equals("1"))
++       	return mContext.getString(R.string.satellite_navigation_mode2);
++       else
++       	return mContext.getString(R.string.satellite_navigation_mode3);
++    }
++    
++    
++    @Override
++    public boolean handlePreferenceTreeClick(Preference preference) {
++        if (preference.getKey().equals("satellite_navigation_system")) {
++					
++        String[] options = {"BDS", "GPS+BDS", "GPS+BDS+GLONASS+Galileo"};
++        String mode = SystemProperties.get("persist.gnss.mode.switch");
++        Log.e("liuzheng","++++"+mode);
++        if(mode.equals("0")){
++          selectedOption[0] = 0;
++        }else if(mode.equals("1")){
++      	  selectedOption[0] = 1;
++        }else if(mode.equals("2")){
++      	  selectedOption[0] = 2;     	 
++        } 
++        new AlertDialog.Builder(context)
++            .setTitle(R.string.satellite_navigation_system)
++            .setSingleChoiceItems(options, selectedOption[0], (dialog, which) -> {
++                selectedOption[0] = which;
++            })
++            .setPositiveButton(R.string.okay, (dialog, which) -> {
++                switch (selectedOption[0]) {
++                    case 0:
++                        SystemProperties.set("persist.gnss.mode.switch","0");
++                        preference.setSummary(R.string.satellite_navigation_mode1);
++                        break;
++                    case 1:   
++                        SystemProperties.set("persist.gnss.mode.switch","1");  
++                        preference.setSummary(R.string.satellite_navigation_mode2);                  
++                        break;
++                    case 2:
++                        SystemProperties.set("persist.gnss.mode.switch","2");
++                        preference.setSummary(R.string.satellite_navigation_mode3);
++                        break;
++                }
++            })
++            .setNegativeButton(R.string.cancel, (dialog, which) -> {
++                dialog.dismiss();
++            })
++            .show();
++            return true;
++        }
++        return false;
++    }    
++
++}
+\ No newline at end of file

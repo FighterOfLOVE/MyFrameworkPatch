@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Create by lrenjie
+-->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/permission_settings_title">
+
+    <SwitchPreference
+        android:key="install_apps"
+        android:title="@string/install_apps_permission"
+        android:summary="@string/install_apps_summary" />
+
+    <SwitchPreference
+        android:key="wifi_permission"
+        android:title="@string/wifi_permission"
+        android:summary="@string/wifi_permission_summary" />
+
+    <SwitchPreference
+        android:key="bluetooth_permission"
+        android:title="@string/bluetooth_permission"
+        android:summary="@string/bluetooth_permission_summary" />
+
+    <SwitchPreference
+        android:key="usb_permission"
+        android:title="@string/usb_permission"
+        android:summary="@string/usb_permission_summary" />
+
+    <Preference
+        android:key="command_password"
+        android:title="@string/change_command_password" />
+
+</PreferenceScreen>

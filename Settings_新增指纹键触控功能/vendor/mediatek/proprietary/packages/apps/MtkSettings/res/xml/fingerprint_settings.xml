@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Created by lrenjie
+  -->
+
+<PreferenceScreen
+    android:key="fingerprint"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/fingerprint">
+
+    <!--
+    <PreferenceCategory
+        android:key="fingerprint_function"
+        android:title="@string/fingerprint_function">
+
+        <com.android.settingslib.RestrictedPreference
+            android:key="fingerprint_management"
+            android:title="@string/fingerprint_management"
+            android:summary="@string/fingerprint_management_summary"
+            settings:keywords="@string/keywords_fingerprint_settings" />
+    </PreferenceCategory>
+    -->
+
+    <PreferenceCategory
+        android:key="touch_function_click"
+        android:title="@string/touch_function_click">
+
+        <SwitchPreference
+            android:key="touch_function_back"
+            android:title="@string/touch_function_back"
+            android:summary="@string/touch_function_back_summary"
+            settings:controller="com.android.settings.fingerprint.FingerprintTouchBackPreferenceController" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="touch_function_long_press"
+        android:title="@string/touch_function_long_press">
+
+        <SwitchPreference
+            android:key="touch_function_home"
+            android:title="@string/touch_function_home"
+            android:summary="@string/touch_function_home_summary"
+            settings:controller="com.android.settings.fingerprint.FingerprintTouchHomePreferenceController" />
+
+        <SwitchPreference
+            android:key="touch_function_recent"
+            android:title="@string/touch_function_recent"
+            android:summary="@string/touch_function_recent_summary"
+            settings:controller="com.android.settings.fingerprint.FingerprintTouchRecentPreferenceController" />
+
+        <SwitchPreference
+            android:key="touch_function_camera"
+            android:title="@string/touch_function_camera"
+            android:summary="@string/touch_function_camera_summary"
+            settings:controller="com.android.settings.fingerprint.FingerprintTouchCameraPreferenceController" />
+
+        <SwitchPreference
+            android:key="touch_function_answer"
+            android:title="@string/touch_function_answer"
+            android:summary="@string/touch_function_answer_summary"
+            settings:controller="com.android.settings.fingerprint.FingerprintTouchAnswerPreferenceController" />
+
+        <com.android.settingslib.widget.FooterPreference
+            android:key="touch_function_tip"
+            android:title="@string/touch_function_tip"
+            android:selectable="false"
+            settings:searchable="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
+

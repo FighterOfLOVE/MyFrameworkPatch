@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:key="key_yft_private_net"
+    android:title="@string/yft_private_net_title">
+
+
+    <SwitchPreference
+        android:key="net_power_switch"
+        android:title="@string/yft_private_net_power_switch"
+        android:summary="@string/yft_private_net_modem_off"
+        settings:allowDividerAbove="true"/>
+
+
+    <SwitchPreference
+        android:key="net_log_switch"
+        android:title="@string/yft_private_net_log_switch"
+        android:summary="@string/yft_private_net_log_off"
+        settings:allowDividerAbove="true"/>
+
+
+
+
+    <Preference
+        android:key="net_imsi"
+        android:title="@string/yft_private_net_imsi"
+        android:summary="@string/yft_private_net_imsi"
+        settings:allowDividerAbove="true"
+        />
+
+
+
+    <Preference
+        android:key="net_ip_address"
+        android:title="@string/yft_private_net_ip_address"
+        android:summary="@string/yft_private_net_modem_off"
+        settings:allowDividerAbove="true"/>
+
+    <!-- add by lrj for private net MAC address begin -->
+    <Preference
+        android:key="net_mac_address"
+        android:title="@string/yft_private_net_mac_address"
+        android:summary="@string/yft_private_net_modem_off"
+        settings:allowDividerAbove="true"/>
+    <!-- add by lrj for private net MAC address end-->
+
+    <Preference
+        android:key="net_signal"
+        android:title="@string/yft_private_net_signal"
+        android:summary="@string/yft_private_net_modem_off"
+        settings:allowDividerAbove="true"/>
+
+
+
+    <Preference
+        android:key="net_hw_version"
+        android:title="@string/yft_private_hw_version"
+        android:summary="@string/yft_private_net_modem_off"
+        settings:allowDividerAbove="true"/>
+
+
+</PreferenceScreen>
