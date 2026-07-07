@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_tutorial_title">天通使用教程</string>
+    <string name="navigation_tutorial_read_button">已阅读</string>
+    <string name="navigation_tutorial_page_indicator">%1$d / %2$d</string>
+    <array name="navigation_tutorial_pages">
+        <item>@drawable/navigation_tutorial_page_01</item>
+        <item>@drawable/navigation_tutorial_page_02</item>
+        <item>@drawable/navigation_tutorial_page_03</item>
+        <item>@drawable/navigation_tutorial_page_04</item>
+        <item>@drawable/navigation_tutorial_page_05</item>
+        <item>@drawable/navigation_tutorial_page_06</item>
+        <item>@drawable/navigation_tutorial_page_07</item>
+        <item>@drawable/navigation_tutorial_page_08</item>
+        <item>@drawable/navigation_tutorial_page_09</item>
+        <item>@drawable/navigation_tutorial_page_10</item>
+        <item>@drawable/navigation_tutorial_page_11</item>
+        <item>@drawable/navigation_tutorial_page_12</item>
+        <item>@drawable/navigation_tutorial_page_13</item>
+        <item>@drawable/navigation_tutorial_page_14</item>
+        <item>@drawable/navigation_tutorial_page_15</item>
+        <item>@drawable/navigation_tutorial_page_16</item>
+    </array>
+</resources>
