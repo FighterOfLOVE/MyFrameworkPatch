@@ -1,0 +1,147 @@
+# type system_file_netd, file_type, system_file_type;
+
+type sysfs_iq, fs_type, sysfs_type;
+type autotest_tmpfs, file_type;
+
+# For hwfeature
+type hwfeature, fs_type, proc_type, sysfs_type;
+
+#spool sfs
+type sysfs_spool, fs_type, sysfs_type;
+#debugfs
+#type debugfs_sipc, fs_type, debugfs_type, tracefs_type;
+type debugfs_sipc, fs_type, debugfs_type;
+type debugfs_reg, fs_type, debugfs_type, tracefs_type;
+type debugfs_pinctrl, fs_type, debugfs_type, tracefs_type;
+typeattribute debugfs_mmc tracefs_type;
+typeattribute debugfs_tracing tracefs_type;
+typeattribute debugfs_wakeup_sources tracefs_type;
+typeattribute debugfs_trace_marker tracefs_type;
+#for volte
+type vce_data_file,file_type, data_file_type;
+#add for EngineerMode to set MIPI Log
+type sysfs_mipi, fs_type, sysfs_type;
+#EngineerMode for behavior
+type userinfo_file,file_type, data_file_type, core_data_file_type;
+
+type sysfs_ipa, fs_type, sysfs_type;
+#Type for prodnv file
+type cali_save_file,file_type;
+type halo_save_file,file_type, data_file_type;
+type srt_socket,file_type, mlstrustedobject;
+type embmsd_socket,file_type, mlstrustedobject;
+type oem_file,file_type;
+type mmitest_file,file_type, data_file_type, core_data_file_type;
+type cg_file,file_type, data_file_type, core_data_file_type;
+type gnss_file, file_type, data_file_type;
+#for gnss sysfs
+type sysfs_gnss, fs_type, sysfs_type;
+#for bluetooth sysfs
+type sysfs_bluetooth_file, fs_type, sysfs_type;
+#Type for mlog
+type mlog_file,file_type, data_file_type, mlstrustedobject;
+#for factory to Calibration
+type sysfs_sensor, fs_type,sysfs_type;
+#for lcd flash
+type sysfs_lcd, fs_type,sysfs_type;
+#type for count
+type count_socket,file_type , mlstrustedobject;
+#sdcard_external
+#type sdcard_external, sdcard_type, fs_type, mlstrustedobject;
+#typealias vfat alias sdcard_external;
+# type for proc files
+type proc_irq, fs_type;
+type proc_kernel_sched, fs_type;
+type proc_wifi_dbg, fs_type;
+type proc_mini_dump, fs_type, proc_type;
+type proc_pubcpiram, fs_type, proc_type;
+type proc_aoniram, fs_type, proc_type;
+type proc_pmicmem, fs_type, proc_type;
+type proc_pmicpmsys, fs_type, proc_type;
+type proc_cptlmem, fs_type, proc_type;
+type ylog_lite_file,file_type, data_file_type;
+type ubootlog_block_device, dev_type, bdev_type;
+# type for sprd audio hal
+type sprd_audio_file, file_type, data_file_type;
+
+type sysfs_imsbrd, fs_type,sysfs_type;
+# type for camera data file
+type vendor_camera_data_file, file_type, data_file_type;
+type vendor_camera_data_icap_file, file_type, data_file_type;
+type vendor_camera_videodebug_data_file, file_type, data_file_type;
+type sysfs_emmcboot_forcero, fs_type,sysfs_type;
+type debugfs_binder, fs_type, debugfs_type, tracefs_type;
+#for sensorhub data
+type sensorhub_data_file, file_type;
+
+type battery_file, file_type;
+type sysfs_ddr_dfs, fs_type, sysfs_type;
+#type debugfs_ion, fs_type, debugfs_type, tracefs_type;
+type debugfs_ion, fs_type, debugfs_type;
+#type debugfs_pvr, fs_type, debugfs_type, tracefs_type;
+type debugfs_pvr, fs_type, debugfs_type;
+# For dpu
+type sysfs_dpu, fs_type, sysfs_type;
+type sysfs_dpu_vendor, fs_type, sysfs_type;
+type sysfs_dpu_vsp, fs_type, sysfs_type;
+
+#for blackbox
+type blackbox_file,file_type;
+
+type prod_file,file_type, mlstrustedobject;
+#for wlanparam
+type wlanparam_file,file_type;
+#for aoro
+type aoro_file,file_type;
+#type mlog_file,file_type, data_file_type, core_data_file_type;
+#for powerhint
+type hwc_stat_file,file_type, data_file_type, mlstrustedobject;
+#for AI xtensa
+#type vendor_xtensa_data_file, file_type, data_file_type;
+
+# Default type for anything under /firmware.
+type firmware_file, fs_type, contextmount_type;
+
+# for insmod-sh
+type insmod-sh_exec, exec_type, file_type, vendor_file_type;
+
+#for create_spl_link
+type create_spl_link_exec, exec_type, file_type, vendor_file_type;
+
+#for gpu frequency
+#type sysfs_gpu, fs_type, sysfs_type;
+
+#sysfs for nv key-uid in postinstall
+type sysfs_nv, fs_type, sysfs_type, mlstrustedobject;
+
+#For  access sys/devices/soc0
+type sysfs_model, fs_type, sysfs_type;
+type sysfs_manufacturer, fs_type, sysfs_type;
+
+#for app_zygote
+typeattribute zygote_exec mlstrustedobject;
+typeattribute zygote_tmpfs mlstrustedobject;
+typeattribute tombstoned_crash_socket mlstrustedobject;
+typeattribute proc_uptime mlstrustedobject;
+
+#add for iodebug
+type proc_uidiodebug, fs_type, proc_type;
+
+
+#for /data/log
+type log_reboot_file,file_type, data_file_type, core_data_file_type;
+
+#for third app
+typeattribute vendor_framework_file mlstrustedobject;
+
+#add for kernel log
+type kts_sync_file,file_type, data_file_type, core_data_file_type;
+
+#sysfs for gro
+type sysfs_netbox, fs_type, sysfs_type;
+
+type sysfs_rvc, fs_type,sysfs_type;
+
+#for halo license
+#type sysfs_rvc, fs_type,sysfs_type;
+type prodv_file,file_type;

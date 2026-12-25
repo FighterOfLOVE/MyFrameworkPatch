@@ -1,0 +1,7 @@
+LOCAL_PATH := $(call my-dir)
+include $(CLEAR_VARS)
+LOCAL_MODULE := aoro_config
+LOCAL_MODULE_CLASS := ETC
+LOCAL_SRC_FILES := config.txt
+LOCAL_MODULE_PATH := $(TARGET_OUT_AORO)
+include $(BUILD_PREBUILT)

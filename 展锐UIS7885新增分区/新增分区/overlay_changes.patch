@@ -1,0 +1,376 @@
+diff --git a/build/make/core/Makefile b/build/make/core/Makefile
+index 91dcbd431c9..aa1c73c55a1 100755
+--- a/build/make/core/Makefile
++++ b/build/make/core/Makefile
+@@ -1968,6 +1968,11 @@ $(if $(filter $(2),wlanparam),\
+     $(if $(BOARD_WLANPARAMIMAGE_PARTITION_SIZE),$(hide) echo "wlanparam_size=$(BOARD_WLANPARAMIMAGE_PARTITION_SIZE)" >> $(1))
+     $(hide) echo "wlanparam_selinux_fc=$(SELINUX_FC)" >> $(1)
+ )
++$(if $(filter $(2),aoro),\
++    $(if $(BOARD_AOROIMAGE_FILE_SYSTEM_TYPE),$(hide) echo "aoro_fs_type=$(BOARD_AOROIMAGE_FILE_SYSTEM_TYPE)" >> $(1))
++    $(if $(BOARD_AOROIMAGE_PARTITION_SIZE),$(hide) echo "aoro_size=$(BOARD_AOROIMAGE_PARTITION_SIZE)" >> $(1))
++    $(hide) echo "aoro_selinux_fc=$(SELINUX_FC)" >> $(1)
++)
+ $(if $(filter $(2),vendor),\
+     $(call add-common-ro-flags-to-image-props,vendor,$(1))
+ )
+@@ -3586,6 +3591,31 @@ blackboximage-nodeps: | $(INTERNAL_USERIMAGES_DEPS)
+ 
+ endif # BUILDING_BLACKBOX_IMAGE
+ 
++ifdef BUILDING_AORO_IMAGE
++INTERNAL_AOROIMAGE_FILES := \
++    $(filter $(TARGET_OUT_AORO)/%,$(ALL_DEFAULT_INSTALLED_MODULES))
++aoroimage_intermediates := \
++    $(call intermediates-dir-for,PACKAGING,aoro)
++BUILT_AOROIMAGE_TARGET := $(PRODUCT_OUT)/aoro.img
++define build-aoroimage-target
++  $(call pretty,"Target aoro fs image: $(INSTALLED_AOROIMAGE_TARGET)")
++  @mkdir -p $(TARGET_OUT_AORO)
++  @mkdir -p $(aoroimage_intermediates) && rm -rf $(aoroimage_intermediates)/aoro_image_info.txt
++  $(call generate-image-prop-dictionary, $(aoroimage_intermediates)/aoro_image_info.txt,aoro,skip_fsck=true)
++  PATH=$(INTERNAL_USERIMAGES_BINARY_PATHS):$$PATH \
++      $(BUILD_IMAGE) \
++          $(TARGET_OUT_AORO) $(aoroimage_intermediates)/aoro_image_info.txt \
++          $(INSTALLED_AOROIMAGE_TARGET) $(TARGET_OUT)
++  $(call assert-max-image-size,$(INSTALLED_AOROIMAGE_TARGET),$(BOARD_AOROIMAGE_PARTITION_SIZE))
++endef
++INSTALLED_AOROIMAGE_TARGET := $(BUILT_AOROIMAGE_TARGET)
++$(INSTALLED_AOROIMAGE_TARGET): $(INTERNAL_USERIMAGES_DEPS) $(INTERNAL_AOROIMAGE_FILES)
++	$(build-aoroimage-target)
++.PHONY: aoroimage-nodeps
++aoroimage-nodeps: | $(INTERNAL_USERIMAGES_DEPS)
++	$(build-aoroimage-target)
++endif # BUILDING_AORO_IMAGE
++
+ #------------------------------------------------------------------
+ #wlan_bt_param partition image
+ ifdef BUILDING_WLANPARAM_IMAGE
+@@ -5889,6 +5919,7 @@ $(BUILT_TARGET_FILES_PACKAGE): \
+ 	    $(INSTALLED_CUSTOMIMAGES_TARGET) \
+ 	    $(INSTALLED_BLACKBOXIMAGE_TARGET) \
+ 	    $(INSTALLED_WLANPARAMIMAGE_TARGET) \
++	    $(INSTALLED_AOROIMAGE_TARGET) \
+ 	    $(INSTALLED_ANDROID_INFO_TXT_TARGET) \
+ 	    $(INSTALLED_KERNEL_TARGET) \
+ 	    $(INSTALLED_RAMDISK_TARGET) \
+diff --git a/build/make/core/board_config.mk b/build/make/core/board_config.mk
+index 25c910000ac..56f4e4044fe 100755
+--- a/build/make/core/board_config.mk
++++ b/build/make/core/board_config.mk
+@@ -466,6 +466,19 @@ else ifeq ($(PRODUCT_BUILD_WLANPARAM_IMAGE),true)
+ endif
+ .KATI_READONLY := BUILDING_WLANPARAM_IMAGE
+ 
++BUILDING_AORO_IMAGE :=
++ifeq ($(PRODUCT_BUILD_AORO_IMAGE),)
++  ifdef BOARD_AOROIMAGE_FILE_SYSTEM_TYPE
++    BUILDING_AORO_IMAGE := true
++  endif
++else ifeq ($(PRODUCT_BUILD_AORO_IMAGE),true)
++  BUILDING_AORO_IMAGE := true
++  ifndef BOARD_AOROIMAGE_FILE_SYSTEM_TYPE
++    $(error PRODUCT_BUILD_AORO_IMAGE set to true, but BOARD_AOROIMAGE_FILE_SYSTEM_TYPE not defined)
++  endif
++endif
++.KATI_READONLY := BUILDING_AORO_IMAGE
++
+ # Are we building a cache image
+ BUILDING_CACHE_IMAGE :=
+ ifeq ($(PRODUCT_BUILD_CACHE_IMAGE),)
+diff --git a/build/make/core/envsetup.mk b/build/make/core/envsetup.mk
+old mode 100644
+new mode 100755
+index b14367b7b17..fd48ae9a75d
+--- a/build/make/core/envsetup.mk
++++ b/build/make/core/envsetup.mk
+@@ -668,6 +668,9 @@ TARGET_OUT_CACHE := $(PRODUCT_OUT)/cache
+ TARGET_OUT_WLANPARAM := $(PRODUCT_OUT)/wlanparam
+ .KATI_READONLY := TARGET_OUT_WLANPARAM
+ 
++TARGET_OUT_AORO := $(PRODUCT_OUT)/aoro
++.KATI_READONLY := TARGET_OUT_AORO
++
+ TARGET_OUT_BLACKBOX := $(PRODUCT_OUT)/blackbox
+ .KATI_READONLY := TARGET_OUT_BLACKBOX
+ 
+diff --git a/build/make/core/main.mk b/build/make/core/main.mk
+index bf6bbbc3316..3e46e2f094e 100755
+--- a/build/make/core/main.mk
++++ b/build/make/core/main.mk
+@@ -1564,6 +1564,9 @@ blackboximage: $(INSTALLED_BLACKBOXIMAGE_TARGET)
+ .PHONY: wlanparamimage
+ wlanparamimage: $(INSTALLED_WLANPARAMIMAGE_TARGET)
+ 
++.PHONY: aoroimage
++aoroimage: $(INSTALLED_AOROIMAGE_TARGET)
++
+ .PHONY: bptimage
+ bptimage: $(INSTALLED_BPTIMAGE_TARGET)
+ 
+@@ -1663,6 +1666,7 @@ droidcore-unbundled: $(filter $(HOST_OUT_ROOT)/%,$(modules_to_install)) \
+     $(INSTALLED_CACHEIMAGE_TARGET) \
+     $(INSTALLED_BLACKBOXIMAGE_TARGET) \
+     $(INSTALLED_WLANPARAMIMAGE_TARGET) \
++    $(INSTALLED_AOROIMAGE_TARGET) \
+     $(INSTALLED_BPTIMAGE_TARGET) \
+     $(INSTALLED_VENDORIMAGE_TARGET) \
+     $(INSTALLED_VENDOR_BOOTIMAGE_TARGET) \
+diff --git a/build/make/core/product.mk b/build/make/core/product.mk
+old mode 100644
+new mode 100755
+index 277ddf6dfdb..c693935309e
+--- a/build/make/core/product.mk
++++ b/build/make/core/product.mk
+@@ -309,6 +309,7 @@ _product_single_value_vars += PRODUCT_BUILD_CACHE_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_PRODNV_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_BLACKBOX_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_WLANPARAM_IMAGE
++_product_single_value_vars += PRODUCT_BUILD_AORO_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_RAMDISK_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_USERDATA_IMAGE
+ _product_single_value_vars += PRODUCT_BUILD_RECOVERY_IMAGE
+diff --git a/build/make/tools/releasetools/build_image.py b/build/make/tools/releasetools/build_image.py
+index 60bdfc221f9..957e0dfc25e 100755
+--- a/build/make/tools/releasetools/build_image.py
++++ b/build/make/tools/releasetools/build_image.py
+@@ -776,6 +776,9 @@ def ImagePropFromGlobalDict(glob_dict, mount_point):
+     copy_prop("wlanparam_fs_type", "fs_type")
+     copy_prop("wlanparam_size", "partition_size")
+     copy_prop("wlanparam_selinux_fc", "selinux_fc")
++  elif mount_point == "aoro":
++    copy_prop("aoro_fs_type", "fs_type")
++    copy_prop("aoro_size", "partition_size")
+   elif mount_point == "socko":
+     copy_prop("avb_socko_hashtree_enable", "avb_hashtree_enable")
+     copy_prop("avb_socko_add_hashtree_footer_args",
+@@ -901,6 +904,8 @@ def main(argv):
+       mount_point = "blackbox"
+     elif image_filename == "wlanparam.img":
+       mount_point = "wlanparam"
++    elif image_filename == "aoro.img":
++      mount_point = "aoro"
+     elif image_filename == "cache.img":
+       mount_point = "cache"
+     elif image_filename == "vendor.img":
+diff --git a/device/sprd/mpool/module/generic/fs/fstab.mk b/device/sprd/mpool/module/generic/fs/fstab.mk
+index 57851d68e6d..58ab1301290 100755
+--- a/device/sprd/mpool/module/generic/fs/fstab.mk
++++ b/device/sprd/mpool/module/generic/fs/fstab.mk
+@@ -122,7 +122,7 @@ $(if $(filter true,$(UNISOC_FSTAB_BLACKBOX)),\
+ /dev/block/by-name/wlanparam /mnt/wlanparam ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ $(if $(filter true,$(UNISOC_FSTAB_WLANPARAM)),\
+ (/dev/block/by-name/wlanparam /mnt/wlanparam f2fs noatime,nosuid,nodev,discard check),) \
+-
++/dev/block/by-name/aoro /mnt/aoro ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ 
+ ############################### unisoc fstab recovery and tmpfsdata ###################################
+ UNISOC_FSTAB_RECOVERY_LTEAGDSP ?= false
+@@ -213,6 +213,7 @@ $(if $(filter true,$(UNISOC_FSTAB_SOCKO_ODMKO)),\
+ /dev/block/by-name/cache /cache ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,check,formattable \
+ /dev/block/by-name/prodnv /mnt/vendor $(BOARD_PRODNVIMAGE_FILE_SYSTEM_TYPE) noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,check \
+ /dev/block/by-name/wlanparam /mnt/wlanparam ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
++/dev/block/by-name/aoro /mnt/aoro ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ /dev/block/mmcblk1p1 /storage/sdcard0 vfat defaults defaults
+ 
+ ############################### unisoc fstab tmpfsdata ###################################
+@@ -242,6 +243,7 @@ $(if $(filter true,$(UNISOC_FSTAB_TMPFSDATA_PRODUCT)),\
+ /dev/block/by-name/cache /cache ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,check,formattable \
+ /dev/block/by-name/prodnv /mnt/vendor $(BOARD_PRODNVIMAGE_FILE_SYSTEM_TYPE) noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,check \
+ /dev/block/by-name/wlanparam /mnt/wlanparam ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
++/dev/block/by-name/aoro /mnt/aoro ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ /dev/block/mmcblk1p1 /storage/sdcard0 vfat defaults defaults
+ 
+ ############################### unisoc fstab postinstall ###################################
+@@ -264,6 +266,7 @@ $(UNISOC_FSTAB_SRC_SDCARD) auto vfat defaults voldmanaged=sdcard0:auto,noemulate
+ /dev/block/by-name/cache /cache ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,check,formattable \
+ /dev/block/by-name/metadata /metadata f2fs nodev,noatime,nosuid wait,formattable,first_stage_mount,check \
+ /dev/block/by-name/wlanparam /mnt/wlanparam ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
++/dev/block/by-name/aoro /mnt/aoro ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ /dev/block/by-name/metadata /metadata ext4 nodev,noatime,nosuid,errors=panic wait,formattable,first_stage_mount,check
+ 
+ ############################### unisoc fstab factorytest ###################################
+@@ -278,6 +281,7 @@ $(UNISOC_FSTAB_SRC_SDCARD) auto vfat defaults voldmanaged=sdcard0:auto,noemulate
+ /dev/block/by-name/metadata /metadata f2fs nodev,noatime,nosuid wait,formattable,first_stage_mount,check \
+ /dev/block/by-name/metadata /metadata ext4 nodev,noatime,nosuid,errors=panic wait,formattable,first_stage_mount,check \
+ /dev/block/by-name/wlanparam /mnt/wlanparam ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
++/dev/block/by-name/aoro /mnt/aoro ext4 noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc check \
+ $(if $(filter true,$(UNISOC_FSTAB_SOCKO_ODMKO)),\
+ (/dev/block/by-name/socko /mnt/vendor/socko $(BOARD_SOCKOIMAGE_FILE_SYSTEM_TYPE) ro,noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc wait,$(UNISOC_FSTAB_FLAG_SOCKO_AVB),check,$(UNISOC_FSTAB_FLAG_SLOTSELECT)),) \
+ $(if $(filter true,$(UNISOC_FSTAB_SOCKO_ODMKO)),\
+diff --git a/device/sprd/mpool/module/generic/partition/first.mk b/device/sprd/mpool/module/generic/partition/first.mk
+index f8cca9cf6aa..6f90ae35916 100755
+--- a/device/sprd/mpool/module/generic/partition/first.mk
++++ b/device/sprd/mpool/module/generic/partition/first.mk
+@@ -29,3 +29,5 @@ BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE ?= erofs
+ ifeq (f2fs,$(strip $(BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE)))
+ TARGET_USERIMAGES_USE_F2FS := true
+ endif
++
++BOARD_AOROIMAGE_FILE_SYSTEM_TYPE ?= ext4
+diff --git a/device/sprd/mpool/module/generic/partition/main.mk b/device/sprd/mpool/module/generic/partition/main.mk
+index d6ede06d560..d157725eba1 100755
+--- a/device/sprd/mpool/module/generic/partition/main.mk
++++ b/device/sprd/mpool/module/generic/partition/main.mk
+@@ -45,3 +45,4 @@ BOARD_SOCKOIMAGE_PARTITION_SIZE ?= 78643200 # 75M
+ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE ?= 104857600 # 100M
+ BOARD_BLACKBOXIMAGE_PARTITION_SIZE ?= 524288000
+ BOARD_WLANPARAMIMAGE_PARTITION_SIZE ?= 12582912
++BOARD_AOROIMAGE_PARTITION_SIZE ?= 12582912
+diff --git a/device/sprd/mpool/module/vendor/storage/init.storage_sprd.rc b/device/sprd/mpool/module/vendor/storage/init.storage_sprd.rc
+old mode 100644
+new mode 100755
+index 3f2ad9d0772..fe2fab85e27
+--- a/device/sprd/mpool/module/vendor/storage/init.storage_sprd.rc
++++ b/device/sprd/mpool/module/vendor/storage/init.storage_sprd.rc
+@@ -20,9 +20,11 @@ on init
+     mkdir /mnt/media_rw/usbdisk 0700 media_rw media_rw
+     mkdir /storage/usbdisk 0700 system system
+     mkdir /mnt/wlanparam 0775 system system
++    mkdir /mnt/aoro 0775 system system
+     symlink /storage/usbdisk /mnt/usbdisk
+     # @}
+ 
+ on post-fs
+     mkdir /mnt/vendor/productinfo 0771 system system
+     mkdir /mnt/wlanparam 0775 system system
++    mkdir /mnt/aoro 0775 system system
+diff --git a/device/sprd/mpool/sepolicy/vendor/file.te b/device/sprd/mpool/sepolicy/vendor/file.te
+index cbb6166858e..a30ac24d06b 100755
+--- a/device/sprd/mpool/sepolicy/vendor/file.te
++++ b/device/sprd/mpool/sepolicy/vendor/file.te
+@@ -91,6 +91,8 @@ type blackbox_file,file_type;
+ type prod_file,file_type, mlstrustedobject;
+ #for wlanparam
+ type wlanparam_file,file_type;
++#for aoro
++type aoro_file,file_type;
+ #type mlog_file,file_type, data_file_type, core_data_file_type;
+ #for powerhint
+ type hwc_stat_file,file_type, data_file_type, mlstrustedobject;
+diff --git a/device/sprd/mpool/sepolicy/vendor/file_contexts b/device/sprd/mpool/sepolicy/vendor/file_contexts
+index dd09e6bc009..70f6404daa0 100755
+--- a/device/sprd/mpool/sepolicy/vendor/file_contexts
++++ b/device/sprd/mpool/sepolicy/vendor/file_contexts
+@@ -25,6 +25,8 @@
+ # add quec_file
+ /mnt/wlanparam(/.*)?            u:object_r:wlanparam_file:s0
+ /wlanparam(/.*)?            u:object_r:wlanparam_file:s0
++/mnt/aoro(/.*)?            u:object_r:aoro_file:s0
++/aoro(/.*)?            u:object_r:aoro_file:s0
+ # device files
+ /mnt/vendor/vl53l0_xtak_calibration.file      u:object_r:prod_file:s0
+ /mnt/vendor/vl53l0_offset_calibration.file    u:object_r:prod_file:s0
+diff --git a/device/sprd/mpool/sepolicy/vendor/init.te b/device/sprd/mpool/sepolicy/vendor/init.te
+index ab0915e03dc..14dc9be2519 100755
+--- a/device/sprd/mpool/sepolicy/vendor/init.te
++++ b/device/sprd/mpool/sepolicy/vendor/init.te
+@@ -35,5 +35,7 @@ allow init blackbox_file:dir { mounton };
+ allow init blackbox_file:file {rename};
+ allow init sysfs_wcn:file { open write };
+ allow init wlanparam_file:dir { mounton };
++allow init aoro_file:dir { mounton };
++allow init aoro_file:file { open write };
+ #set status to loop device, efine LOOP_SET_STATUS64 0x4C04
+ allowxperm init loop_device:blk_file ioctl { 0x4c04 };
+diff --git a/device/sprd/qogirn6pro/uis7885_2h10/product/var.mk b/device/sprd/qogirn6pro/uis7885_2h10/product/var.mk
+index 36c7c3bc1b2..21f100179ec 100755
+--- a/device/sprd/qogirn6pro/uis7885_2h10/product/var.mk
++++ b/device/sprd/qogirn6pro/uis7885_2h10/product/var.mk
+@@ -80,3 +80,5 @@ ifeq ($(strip $(FOTA_SUPPORT_OVERLAY)), true)
+ PRODUCT_PACKAGES += FotaOverlay
+ endif
+ #fota end
++
++PRODUCT_PACKAGES += aoro_config
+diff --git a/device/sprd/qogirn6pro/uis7885_2h10/uis7885_2h10.xml b/device/sprd/qogirn6pro/uis7885_2h10/uis7885_2h10.xml
+index f20b0fc8a3d..0cb81390588 100755
+--- a/device/sprd/qogirn6pro/uis7885_2h10/uis7885_2h10.xml
++++ b/device/sprd/qogirn6pro/uis7885_2h10/uis7885_2h10.xml
+@@ -2330,10 +2330,11 @@
+             </NVBackup>
+             <Partitions>
+                 <!-- size unit is MBytes -->
+-		<Partition id="wlanparam" size="16"/>
+-		<Partition id="qpdata1" size="64"/>
+-		<Partition id="qpdata2" size="10"/>
+-		        <Partition id="miscdata" size="1"/>
++                <Partition id="aoro" size="16"/>
++                <Partition id="wlanparam" size="16"/>
++                <Partition id="qpdata1" size="64"/>
++                <Partition id="qpdata2" size="10"/>
++                <Partition id="miscdata" size="1"/>
+                 <Partition id="l_agdsp_a" size="6"/>
+                 <Partition id="l_agdsp_b" size="6"/>
+                 <Partition id="nr_deltanv_a" size="1"/>
+@@ -2712,7 +2713,19 @@
+                 <CheckFlag>2</CheckFlag>
+                 <Description>ch_sys image file</Description>
+             </File>
+-	    <File>
++            <File>
++                <ID>aoro</ID>
++                <IDAlias>AORO</IDAlias>
++                <Type>CODE2</Type>
++                <Block id="aoro">
++                    <Base>0x0</Base>
++                    <Size>0x0</Size>
++                </Block>
++                <Flag>1</Flag>
++                <CheckFlag>2</CheckFlag>
++                <Description>aoro image file</Description>
++            </File>
++            <File>
+                 <ID>wlanparam</ID>
+                 <IDAlias>WLANPARAM</IDAlias>
+                 <Type>CODE2</Type>
+diff --git a/system/vold/VolumeManager.cpp b/system/vold/VolumeManager.cpp
+index 0cb99328cf5..59377a5571d 100755
+--- a/system/vold/VolumeManager.cpp
++++ b/system/vold/VolumeManager.cpp
+@@ -975,7 +975,8 @@ int VolumeManager::unmountAll() {
+              !StartsWith(test, "/mnt/scratch") &&
+ #endif
+              !StartsWith(test, "/mnt/vendor") && !StartsWith(test, "/mnt/product") &&
+-             !StartsWith(test, "/mnt/installer") && !StartsWith(test, "/mnt/androidwritable") && !StartsWith(test, "/mnt/wlanparam")) ||
++             !StartsWith(test, "/mnt/installer") && !StartsWith(test, "/mnt/androidwritable") && 
++             !StartsWith(test, "/mnt/wlanparam") && !StartsWith(test, "/mnt/aoro")) ||
+             StartsWith(test, "/storage/")) {
+             toUnmount.push_front(test);
+         }
+diff --git a/vendor/sprd/release/pac_config/uis7885_2h10.ini b/vendor/sprd/release/pac_config/uis7885_2h10.ini
+index 09a2cdc5140..02a45d42cc8 100755
+--- a/vendor/sprd/release/pac_config/uis7885_2h10.ini
++++ b/vendor/sprd/release/pac_config/uis7885_2h10.ini
+@@ -152,6 +152,7 @@ Super=1@./out/target/product/uis7885_2h10/super.img
+ UserData=1@./out/target/product/uis7885_2h10/userdata.img
+ BlackBox=1@./out/target/product/uis7885_2h10/blackbox.img
+ WLANPARAM=1@./out/target/product/uis7885_2h10/wlanparam.img
++AORO=1@./out/target/product/uis7885_2h10/aoro.img
+ BootLogo=1@./vendor/sprd/release/bmp/unisoc_bmp/c26316_1080_2460.bmp
+ Fastboot_Logo=1@./vendor/sprd/release/bmp/unisoc_bmp/c26316_1080_2460.bmp
+ FLASH_LTE=1@
+diff --git a/vendor/sprd/release/pac_config/uis7885_2h10_factory.ini b/vendor/sprd/release/pac_config/uis7885_2h10_factory.ini
+index 20eab18e77e..77697554d7e 100755
+--- a/vendor/sprd/release/pac_config/uis7885_2h10_factory.ini
++++ b/vendor/sprd/release/pac_config/uis7885_2h10_factory.ini
+@@ -152,6 +152,7 @@ Super=1@./out/target/product/uis7885_2h10/super.img
+ UserData=1@./out/target/product/uis7885_2h10/userdata.img
+ BlackBox=1@./out/target/product/uis7885_2h10/blackbox.img
+ WLANPARAM=1@./out/target/product/uis7885_2h10/wlanparam.img
++AORO=1@./out/target/product/uis7885_2h10/aoro.img
+ BootLogo=1@./vendor/sprd/release/bmp/unisoc_bmp/quectel_720p.bmp
+ Fastboot_Logo=1@./vendor/sprd/release/bmp/unisoc_bmp/quectel_720p_fastboot.bmp
+ FLASH_LTE=1@
+diff --git a/vendor/sprd/release/pac_config/uis7885_2h10_update.ini b/vendor/sprd/release/pac_config/uis7885_2h10_update.ini
+index 09a2cdc5140..02a45d42cc8 100755
+--- a/vendor/sprd/release/pac_config/uis7885_2h10_update.ini
++++ b/vendor/sprd/release/pac_config/uis7885_2h10_update.ini
+@@ -152,6 +152,7 @@ Super=1@./out/target/product/uis7885_2h10/super.img
+ UserData=1@./out/target/product/uis7885_2h10/userdata.img
+ BlackBox=1@./out/target/product/uis7885_2h10/blackbox.img
+ WLANPARAM=1@./out/target/product/uis7885_2h10/wlanparam.img
++AORO=1@./out/target/product/uis7885_2h10/aoro.img
+ BootLogo=1@./vendor/sprd/release/bmp/unisoc_bmp/c26316_1080_2460.bmp
+ Fastboot_Logo=1@./vendor/sprd/release/bmp/unisoc_bmp/c26316_1080_2460.bmp
+ FLASH_LTE=1@

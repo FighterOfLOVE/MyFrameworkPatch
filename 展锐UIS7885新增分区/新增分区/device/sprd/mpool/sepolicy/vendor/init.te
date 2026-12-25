@@ -1,0 +1,41 @@
+allow init ufs_device:blk_file { write relabelto };
+allow init sysfs_wake_lock:file { open };
+# add coredump dir
+allow init coredump_file:dir { ioctl };
+allowxperm init coredump_file:dir ioctl { 0x6613 0x6615 };
+#for mount sdcard
+allow init mnt_media_rw_file:dir { mounton };
+
+allow init configfs:file write;
+allow init configfs:lnk_file create;
+allow init rootfs:system module_load;
+allow init self:capability sys_module;
+allow init socket_device:sock_file { create unlink setattr };
+allow init mmcblk_device:blk_file write;
+allow init userdata_block_device:blk_file write;
+#============= init ============== 2017-08-02-16-46-00 added by genSepolicy script
+allow init kernel:system module_request;
+allow init proc_zoneinfo:file getattr;
+#============= init ============== 2017-08-09-12-45-45 added by genSepolicy script
+allow init functionfs:dir mounton;
+allow init pstorefs:dir mounton;
+allow init mmcblk_device:blk_file {relabelto};
+allow init userdata_block_device:blk_file {relabelto};
+allow init tmpfs:lnk_file create;
+set_prop(init, system_prop);
+allow init sysfs_emmcboot_forcero:file {open write};
+allow init prod_file:dir mounton;
+allow init zram_block_device:blk_file { write };
+allow init sysfs:file { setattr };
+allow init mnt_vendor_file:dir mounton;
+allow init vendor_file:system {module_load};
+allow init unlabeled:dir { mounton };
+allow init vendor_file:system { module_load };
+allow init blackbox_file:dir { mounton };
+allow init blackbox_file:file {rename};
+allow init sysfs_wcn:file { open write };
+allow init wlanparam_file:dir { mounton };
+allow init aoro_file:dir { mounton };
+allow init aoro_file:file { open write };
+#set status to loop device, efine LOOP_SET_STATUS64 0x4C04
+allowxperm init loop_device:blk_file ioctl { 0x4c04 };
