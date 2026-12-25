@@ -1,0 +1,20 @@
+cc_prebuilt_library_shared {
+    name: "libwapi",
+    shared_libs: [
+        "libc++",
+        "libcrypto",
+        "libkeystore-engine-wifi-hidl",
+        "libkeystore-wifi-hidl",
+        "liblog",
+        "libssl",
+    ],
+    vendor: true,
+    arch: {
+        arm: {
+            srcs: ["arm/libwapi.so"],
+        },
+        arm64: {
+            srcs: ["arm64/libwapi.so"],
+        },
+    },
+}
