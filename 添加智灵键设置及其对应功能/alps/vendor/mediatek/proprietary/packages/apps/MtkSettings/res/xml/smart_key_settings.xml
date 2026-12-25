@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/smart_key_settings_title">
+
+    <SwitchPreference
+        android:key="smart_key_poc"
+        android:title="@string/smart_key_function_poc"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySwitchPreferenceController" />
+
+    <SwitchPreference
+        android:key="smart_key_flashlight"
+        android:title="@string/smart_key_function_flashlight"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySwitchPreferenceController" />
+
+    <SwitchPreference
+        android:key="smart_key_camera"
+        android:title="@string/smart_key_function_camera"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySwitchPreferenceController" />
+
+    <SwitchPreference
+        android:key="smart_key_screenshot"
+        android:title="@string/smart_key_function_screenshot"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySwitchPreferenceController" />
+
+    <SwitchPreference
+        android:key="smart_key_sos"
+        android:title="@string/smart_key_function_sos"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySwitchPreferenceController" />
+
+    <EditTextPreference
+        android:key="smart_key_sos_number"
+        android:title="@string/smart_key_sos_number_title"
+        android:summary="@string/smart_key_sos_number_summary"
+        android:dialogTitle="@string/smart_key_sos_number_title"
+        android:persistent="false"
+        settings:controller="com.android.settings.smartkey.SmartKeySosNumberPreferenceController" />
+
+</PreferenceScreen>

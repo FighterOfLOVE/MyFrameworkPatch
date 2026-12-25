@@ -1,0 +1,3 @@
+app目录存需求内置的apk，目录结构与out/target/product/project/下的目录结构一致
+如app需放到system/app，则对应的目录app/system/app
+app需放到vendor/app，则对应的目录app/vendor/app
